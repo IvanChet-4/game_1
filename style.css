@@ -1,0 +1,419 @@
+/* ============================================================
+   СЕРВЕРНОЕ ЧИСТИЛИЩЕ — стили оболочки и сенсорного управления
+   ============================================================ */
+
+:root {
+  --bg: #04050a;
+  --panel: #0b0f18;
+  --line: #2b3547;
+  --ink: #dce9f4;
+  --dim: #7f93a8;
+  --accent: #58e6ff;
+  --warm: #ffb454;
+  --danger: #ff5b3d;
+  --mono: "Courier New", "Lucida Console", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background:
+    radial-gradient(1100px 560px at 50% 12%, rgba(255, 86, 42, 0.14), transparent 64%),
+    radial-gradient(900px 520px at 50% 112%, rgba(55, 169, 210, 0.13), transparent 62%),
+    #04050a;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body::before {
+  /* Очень тонкая «датацентровая» сетка на фоне страницы. */
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(120, 170, 220, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 170, 220, 0.035) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(ellipse at center, #000 20%, transparent 78%);
+}
+
+#app {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+/* ------------------------------ Сцена ------------------------------ */
+
+.stage {
+  position: relative;
+  width: min(96vw, calc((100vh - 74px) * 16 / 9), 1360px);
+  width: min(96vw, calc((100dvh - 74px) * 16 / 9), 1360px);
+  aspect-ratio: 16 / 9;
+  background: #020307;
+  border: 2px solid #303b50;
+  outline: 1px solid #070a10;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.03) inset,
+    0 18px 60px rgba(0, 0, 0, 0.75),
+    0 0 70px rgba(255, 86, 42, 0.10);
+  overflow: hidden;
+  touch-action: none;
+}
+
+canvas#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  background: #05070c;
+  outline: none;
+  cursor: default;
+}
+
+.crt {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.13) 0,
+      rgba(0, 0, 0, 0.13) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(ellipse at center, transparent 56%, rgba(0, 0, 0, 0.42) 100%);
+  mix-blend-mode: multiply;
+  opacity: 0.72;
+}
+
+/* --------------------------- Подсказки снизу --------------------------- */
+
+.hint-bar {
+  margin: 0;
+  min-height: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 20px;
+  color: var(--dim);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.hint-bar kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 6px;
+  border: 1px solid #3a465a;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #0d131d;
+  color: var(--ink);
+  font: inherit;
+  font-weight: bold;
+  text-align: center;
+}
+
+.touch-hint { display: none; color: var(--warm); }
+
+body.touch-enabled .hint-bar:not(.touch-hint) { display: none; }
+body.touch-enabled .touch-hint { display: flex; }
+
+/* -------------------------- Сенсорное управление -------------------------- */
+
+.touch-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  pointer-events: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 clamp(10px, 2.2vw, 26px) clamp(10px, 2.4vh, 24px);
+  font-family: var(--mono);
+}
+
+body.touch-enabled .stage.game-active .touch-ui { display: flex; }
+
+/* На паузе кнопки движения гаснут, чтобы не мешать читать окно паузы. */
+.stage[data-state="PAUSED"] .touch-pad {
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.stage[data-state="PAUSED"] .touch-pad .tbtn {
+  pointer-events: none;
+}
+
+.touch-pad {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(8px, 1.6vw, 18px);
+  pointer-events: none;
+}
+
+.tbtn {
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  color: #eaf7ff;
+  background: linear-gradient(180deg, rgba(26, 40, 58, 0.72), rgba(8, 13, 21, 0.78));
+  border: 2px solid rgba(150, 205, 238, 0.42);
+  box-shadow:
+    0 5px 0 rgba(0, 0, 0, 0.42),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: transform 0.05s linear, background 0.08s linear, border-color 0.08s linear;
+}
+
+.tbtn.move {
+  width: clamp(54px, 8.4vw, 82px);
+  height: clamp(54px, 8.4vw, 82px);
+  border-radius: 16px;
+}
+
+.tbtn.jump {
+  width: clamp(76px, 11.5vw, 112px);
+  height: clamp(64px, 9.6vw, 94px);
+  border-radius: 22px;
+  border-color: rgba(255, 190, 100, 0.58);
+  background: linear-gradient(180deg, rgba(75, 42, 18, 0.76), rgba(20, 11, 7, 0.82));
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tbtn.is-down,
+.tbtn:active {
+  transform: translateY(3px);
+  background: linear-gradient(180deg, rgba(47, 110, 148, 0.86), rgba(12, 32, 48, 0.88));
+  border-color: rgba(205, 246, 255, 0.92);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.42), inset 0 0 12px rgba(88, 230, 255, 0.28);
+}
+
+.tbtn.jump.is-down,
+.tbtn.jump:active {
+  background: linear-gradient(180deg, rgba(146, 84, 30, 0.9), rgba(43, 22, 9, 0.9));
+  border-color: rgba(255, 219, 160, 0.95);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.42), inset 0 0 12px rgba(255, 180, 84, 0.32);
+}
+
+.tri {
+  display: block;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.tri-left {
+  border-width: 11px 18px 11px 0;
+  border-color: transparent #eaf7ff transparent transparent;
+}
+
+.tri-right {
+  border-width: 11px 0 11px 18px;
+  border-color: transparent transparent transparent #eaf7ff;
+}
+
+.tri-up {
+  border-width: 0 15px 22px 15px;
+  border-color: transparent transparent #ffe1ae transparent;
+}
+
+.tlabel {
+  font-size: clamp(8px, 1.2vw, 11px);
+  font-weight: bold;
+  letter-spacing: 0.1em;
+  color: #ffe1ae;
+  line-height: 1;
+}
+
+.touch-meta {
+  position: absolute;
+  top: clamp(50px, 8.5vw, 66px);
+  right: clamp(8px, 1.8vw, 18px);
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.tbtn.small {
+  pointer-events: auto;
+  width: auto;
+  min-width: 42px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  color: #cfe4f3;
+  background: rgba(8, 14, 22, 0.62);
+  border-color: rgba(150, 205, 238, 0.32);
+  opacity: 0.82;
+}
+
+.tbtn.small.is-muted {
+  opacity: 0.42;
+  border-color: rgba(150, 205, 238, 0.18);
+  color: #8fa3b5;
+}
+
+.is-hidden { display: none !important; }
+
+/* На сенсорных устройствах канвас не должен выделяться и скроллиться. */
+body.touch-enabled { overscroll-behavior: none; }
+body.touch-enabled .stage { cursor: default; }
+
+/* ------------------------------ Адаптив ------------------------------ */
+
+@media (max-width: 760px), (max-height: 560px) {
+  #app {
+    gap: 5px;
+    padding: 5px;
+    padding: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+  }
+
+  .stage {
+    width: min(98vw, calc((100vh - 34px) * 16 / 9), 1360px);
+    width: min(98vw, calc((100dvh - 34px) * 16 / 9), 1360px);
+    border-width: 1px;
+  }
+
+  .hint-bar {
+    font-size: 10px;
+    gap: 2px 10px;
+    min-height: 16px;
+  }
+
+  .hint-bar kbd { min-width: 17px; padding: 1px 4px; }
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  /* В портретной ориентации канвас остаётся сверху и полностью видимым,
+     а большие сенсорные кнопки уезжают в свободную нижнюю часть экрана. */
+  #app {
+    justify-content: flex-start;
+    padding-top: 13vh;
+  }
+
+  .stage {
+    width: 98vw;
+    margin-top: 0;
+  }
+
+  body.touch-enabled .hint-bar.touch-hint {
+    position: static;
+    max-width: 92vw;
+    margin: 12px auto 0;
+    font-size: 11px;
+    line-height: 1.45;
+  }
+
+  body.touch-enabled .stage.game-active .touch-ui {
+    position: fixed;
+    inset: auto 0 0 0;
+    height: 30vh;
+    min-height: 188px;
+    padding: 0 22px calc(16px + env(safe-area-inset-bottom));
+    z-index: 10;
+  }
+
+  body.touch-enabled .stage .touch-meta {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: 12px;
+    z-index: 11;
+  }
+
+  body.touch-enabled .stage .touch-meta .tbtn.small {
+    height: 42px;
+    min-width: 50px;
+    font-size: 12px;
+  }
+
+  body.touch-enabled .stage.game-active .tbtn.move {
+    width: clamp(64px, 17vw, 88px);
+    height: clamp(64px, 17vw, 88px);
+    border-radius: 20px;
+  }
+
+  body.touch-enabled .stage.game-active .tbtn.jump {
+    width: clamp(92px, 24vw, 122px);
+    height: clamp(78px, 20vw, 102px);
+    border-radius: 26px;
+  }
+
+  body.touch-enabled .stage.game-active .tbtn.jump .tri-up {
+    border-width: 0 18px 26px 18px;
+  }
+}
+
+@media (max-height: 420px) {
+  .touch-hint { display: none !important; }
+  .touch-meta { top: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tbtn { transition: none; }
+}
+
+/* ---------------------------- Без JavaScript ---------------------------- */
+
+.noscript {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 18px 24px;
+  border: 2px solid var(--danger);
+  background: #0a0d14;
+  color: #ffd0c4;
+  font-size: 15px;
+  text-align: center;
+}
